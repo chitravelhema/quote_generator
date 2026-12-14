@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quote Generator</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            max-width: 650px;
+            margin: auto;
+            border-radius: 15px;
+        }
+
+        button {
+            background: #673ab7;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .quote {
+            background: #eee7ff;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+
+        .history {
+            text-align: left;
+            margin-top: 25px;
+        }
+
+        li {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .message {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>✨ Quote Generator</h1>
+
+    <p>Generate and save your favourite quotes!</p>
+
+    <form method="POST">
+        <button type="submit">Generate New Quote</button>
+    </form>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <p class="message">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if quote %}
+        <div class="quote">
+            <h2>{{ quote.text }}</h2>
+            <p>— {{ quote.author }}</p>
+        </div>
+    {% endif %}
+
+    <div class="history">
+
+        <h2>Quote History (Last 10)</h2>
+
+        {% if history %}
+            <ol>
+                {% for item in history %}
+                    <li>
+                        <strong>{{ item.text }}</strong>
+                        <p>Author: {{ item.author }}</p>
+                        <small>Fetched: {{ item.fetched_at }}</small>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p>No quotes saved yet.</p>
+        {% endif %}
+
+    </div>
+
+</div>
+
+</body>
+</html>
