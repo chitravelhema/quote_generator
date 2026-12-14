@@ -1,0 +1,93 @@
+from flask import Flask, render_template, redirect, url_for, flash
+import requests
+import sqlite3
+from datetime import datetime, timezone
+
+app = Flask(__name__)
+app.secret_key = "quote_generator_secret"
+
+DATABASE = "quotes.db"
+
+
+def get_db():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    conn = get_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS quotes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            text TEXT NOT NULL,
+            author TEXT NOT NULL,
+            fetched_at TEXT NOT NULL,
+            UNIQUE(text, author)
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    quote = None
+
+    if requests_available():
+        try:
+            response = requests.get(
+                "https://dummyjson.com/quotes/random",
+                timeout=5
+            )
+            response.raise_for_status()
+
+            data = response.json()
+
+            quote = {
+                "text": data["quote"],
+                "author": data["author"]
+            }
+
+            conn = get_db()
+
+            conn.execute("""
+                INSERT OR IGNORE INTO quotes
+                (text, author, fetched_at)
+                VALUES (?, ?, ?)
+            """, (
+                quote["text"],
+                quote["author"],
+                datetime.now(timezone.utc).isoformat()
+            ))
+
+            conn.commit()
+            conn.close()
+
+        except (requests.RequestException, ValueError, KeyError):
+            flash("Unable to fetch a quote. Please try again.")
+
+    conn = get_db()
+
+    history = conn.execute("""
+        SELECT * FROM quotes
+        ORDER BY id DESC
+        LIMIT 10
+    """).fetchall()
+
+    conn.close()
+
+    return render_template(
+        "index.html",
+        quote=quote,
+        history=history
+    )
+
+
+def requests_available():
+    return True
+
+
+if __name__ == "__main__":
+    init_db()
+    app.run(debug=True)
